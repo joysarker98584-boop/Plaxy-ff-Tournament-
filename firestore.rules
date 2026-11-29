@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isOwner(uid) && request.resource.data.keys().hasOnly(['uid','email','displayName','xp','walletBalance','matches','wins','banner','createdAt']) && request.resource.data.walletBalance == 0 && request.resource.data.xp == 0;
+      allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','avatarUrl','banner','updatedAt']);
+      allow delete: if isAdmin();
+    }
+    match /tournaments/{tid} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /registrations/{rid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if false; // Callable functions only
+    }
+    match /transactions/{txid} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid || isAdmin();
+      allow create, update, delete: if false; // Callable functions only
+    }
+    match /notifications/{nid} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
