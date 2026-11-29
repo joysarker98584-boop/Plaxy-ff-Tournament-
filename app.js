@@ -14,9 +14,12 @@ const firebaseConfig = {
   appId: "1:462385161284:web:158efb7659bb350f6c0811",
   measurementId: "G-Q0BR3YKYEZ"
 };
-const configReady = !Object.values(firebaseConfig).some(v => String(v).includes('YOUR_'));
-let app, auth, db, functions;
-if (configReady) { app=initializeApp(firebaseConfig); auth=getAuth(app); db=getFirestore(app); functions=getFunctions(app); }
+const configReady = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
+let app, auth, db, functions, firebaseInitError = null;
+if (configReady) {
+  try { app=initializeApp(firebaseConfig); auth=getAuth(app); db=getFirestore(app); functions=getFunctions(app); }
+  catch (err) { firebaseInitError = err; console.error('ARENAX Firebase initialization failed:', err); }
+}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let currentUser=null, userData={}, authMode='login', tournaments=[], myRegs=[], unsubscribers=[];
 const bannerThemes={cyan:'linear-gradient(110deg,#123b50,#332052 65%,#173243)',violet:'linear-gradient(110deg,#1d2554,#52276b,#14274d)',ember:'linear-gradient(110deg,#52251b,#793326,#281c28)',matrix:'linear-gradient(110deg,#102d2c,#163e42,#101c31)'};
@@ -56,5 +59,5 @@ $('#refreshTournaments').addEventListener('click',()=>toast('Tournament list is 
 $('#createTournamentForm').addEventListener('submit',async e=>{e.preventDefault();if(!currentUser)return toast('Admin login required.');const fd=new FormData(e.target);const payload={title:fd.get('title').trim(),mode:fd.get('mode'),entryFee:Number(fd.get('entryFee')),prizePool:Number(fd.get('prizePool')),slots:Number(fd.get('slots')),startAt:new Date(fd.get('startAt')).toISOString(),description:fd.get('description').trim()};try{await httpsCallable(functions,'adminCreateTournament')(payload);e.target.reset();toast('Tournament created.');}catch(err){toast(err.message||'Admin action denied.');}});
 function showAdminIfClaimed(){if(currentUser?.getIdTokenResult){currentUser.getIdTokenResult().then(t=>{if(t.claims.admin){const adminButton=document.createElement('button');adminButton.dataset.nav='admin';adminButton.textContent='⚙ Admin';$('#nav').append(adminButton);adminButton.addEventListener('click',()=>showPage('admin'));}});}}
 renderMissions();renderTournaments();renderMatches();updateProfileUI();
-if(!configReady){$('#authBtn').textContent='Firebase Setup';toast('Setup Firebase config in app.js before use.');}else{onAuthStateChanged(auth,async user=>{currentUser=user;if(user){await loadProfile();$('#authBtn').textContent='Logout';$('#userMini').textContent=userData.displayName||user.email;startRealtime();showAdminIfClaimed();}else{userData={};$('#authBtn').textContent='Login / Signup';$('#userMini').textContent='Guest';unsubscribers.forEach(fn=>fn());unsubscribers=[];updateProfileUI();renderMatches();}});}
-  
+if(!configReady || firebaseInitError){$('#authBtn').textContent='Firebase Setup';toast(firebaseInitError ? 'Firebase initialize failed. Check Console.' : 'Firebase config missing.');}else{onAuthStateChanged(auth,async user=>{currentUser=user;if(user){await loadProfile();$('#authBtn').textContent='Logout';$('#userMini').textContent=userData.displayName||user.email;startRealtime();showAdminIfClaimed();}else{userData={};$('#authBtn').textContent='Login / Signup';$('#userMini').textContent='Guest';unsubscribers.forEach(fn=>fn());unsubscribers=[];updateProfileUI();renderMatches();}});}
+                                                     
