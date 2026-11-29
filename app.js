@@ -5,12 +5,14 @@ import { getFirestore, doc, getDoc, setDoc, collection, query, where, orderBy, l
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js';
 
 const firebaseConfig = {
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'arenax-free-fire-tournament.firebaseapp.com',
-  projectId: 'arenax-free-fire-tournament',
-  storageBucket: 'arenax-free-fire-tournament.appspot.com',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_FIREBASE_APP_ID'
+  apiKey: "AIzaSyBKOUb6yOmDKN6h5lnaZuZvFXUAnEc4fT0",
+  authDomain: "arenax-free-fire-tournament.firebaseapp.com",
+  databaseURL: "https://arenax-free-fire-tournament-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "arenax-free-fire-tournament",
+  storageBucket: "arenax-free-fire-tournament.firebasestorage.app",
+  messagingSenderId: "462385161284",
+  appId: "1:462385161284:web:158efb7659bb350f6c0811",
+  measurementId: "G-Q0BR3YKYEZ"
 };
 const configReady = !Object.values(firebaseConfig).some(v => String(v).includes('YOUR_'));
 let app, auth, db, functions;
@@ -55,3 +57,4 @@ $('#createTournamentForm').addEventListener('submit',async e=>{e.preventDefault(
 function showAdminIfClaimed(){if(currentUser?.getIdTokenResult){currentUser.getIdTokenResult().then(t=>{if(t.claims.admin){const adminButton=document.createElement('button');adminButton.dataset.nav='admin';adminButton.textContent='⚙ Admin';$('#nav').append(adminButton);adminButton.addEventListener('click',()=>showPage('admin'));}});}}
 renderMissions();renderTournaments();renderMatches();updateProfileUI();
 if(!configReady){$('#authBtn').textContent='Firebase Setup';toast('Setup Firebase config in app.js before use.');}else{onAuthStateChanged(auth,async user=>{currentUser=user;if(user){await loadProfile();$('#authBtn').textContent='Logout';$('#userMini').textContent=userData.displayName||user.email;startRealtime();showAdminIfClaimed();}else{userData={};$('#authBtn').textContent='Login / Signup';$('#userMini').textContent='Guest';unsubscribers.forEach(fn=>fn());unsubscribers=[];updateProfileUI();renderMatches();}});}
+  
